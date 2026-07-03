@@ -164,7 +164,11 @@ export function spinUpExperts(args: any): any {
       continue;
     }
     // 1) Create the underlying session in the caller's scope.
-    const createdSession = createSession({ name: `expert: ${part.area}` });
+    const createdSession = createSession({
+      name: `expert: ${part.area}`,
+      is_expert: true,
+      expert_kind: "knowledge",
+    });
     const sessionId = createdSession?.session?.id;
     if (typeof sessionId !== "string") {
       throw new Error("create_session returned no id");
@@ -240,7 +244,7 @@ export function ensurePermanentExpert(
     // Already exists — do NOT re-prime (priming is a one-time role setup).
     return existing.session?.id ?? null;
   }
-  const created = createSession({ name });
+  const created = createSession({ name, is_expert: true, expert_kind: kind });
   const sessionId = created?.session?.id;
   if (typeof sessionId !== "string") {
     throw new Error("create_session returned no id");
