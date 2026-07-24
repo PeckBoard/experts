@@ -6,8 +6,15 @@
 
 const DESCRIPTION =
   "Experts feature for Peckboard (knowledge / question / PM experts, MCP tools, and UI), served as a WASM plugin.";
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const REPOSITORY = "https://github.com/PeckBoard/experts";
+
+// Inline SVG (lucide "graduation-cap") for the sidebar entry; rendered sandboxed.
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" ' +
+  'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/>' +
+  '<path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>';
 
 /// Build the manifest JSON string. `index.ts`'s `manifest()` export wraps this.
 export function manifestJson(): string {
@@ -242,7 +249,12 @@ export function manifestJson(): string {
     ],
 
     sidebar_items: [
-      { id: "experts", label: "Experts", path: "/plugin-api/v1/experts" },
+      {
+        id: "experts",
+        label: "Experts",
+        icon: ICON,
+        path: "/plugin-api/v1/experts",
+      },
     ],
 
     http_routes: ["GET /plugin-api/v1/experts"],
