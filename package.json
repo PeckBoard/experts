@@ -1,6 +1,6 @@
 {
   "name": "peckboard-experts-plugin",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Peckboard experts WASM plugin (Extism js-pdk / TypeScript)",
   "scripts": {

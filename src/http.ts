@@ -39,6 +39,14 @@ const EXPERTS_PAGE = `<!doctype html>
 <meta charset="utf-8">
 <title>Experts</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Boot theme stamp — must run before first paint: an explicit host
+  // ?theme= beats the OS preference; no param leaves prefers-color-scheme in charge.
+  (function () {
+    var t = new URLSearchParams(location.search).get("theme");
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+  })();
+</script>
 <style>
   :root {
     --fg: #1f2328;
@@ -47,8 +55,67 @@ const EXPERTS_PAGE = `<!doctype html>
     --bg: #ffffff;
     --bg-subtle: #f6f8fa;
     --accent: #0969da;
+    --accent-fg: #ffffff;
     --danger: #cf222e;
+    --danger-bg: #ffebe9;
+    --danger-border: #ffcecb;
+    --badge-knowledge-bg: #ddf4ff;
+    --badge-knowledge-fg: #0a5cad;
+    --badge-knowledge-border: #b6e3ff;
+    --badge-question-bg: #fff8c5;
+    --badge-question-fg: #7d4e00;
+    --badge-question-border: #f0e08a;
+    --badge-pm-bg: #dafbe1;
+    --badge-pm-fg: #1a7f37;
+    --badge-pm-border: #aceebb;
     --radius: 8px;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --fg: #e6edf3;
+    --muted: #8b949e;
+    --border: #30363d;
+    --bg: #0d1117;
+    --bg-subtle: #161b22;
+    --accent: #1f6feb;
+    --accent-fg: #ffffff;
+    --danger: #f85149;
+    --danger-bg: rgba(248, 81, 73, .1);
+    --danger-border: rgba(248, 81, 73, .4);
+    --badge-knowledge-bg: rgba(56, 139, 253, .15);
+    --badge-knowledge-fg: #58a6ff;
+    --badge-knowledge-border: rgba(56, 139, 253, .4);
+    --badge-question-bg: rgba(187, 128, 9, .15);
+    --badge-question-fg: #d29922;
+    --badge-question-border: rgba(187, 128, 9, .4);
+    --badge-pm-bg: rgba(46, 160, 67, .15);
+    --badge-pm-fg: #3fb950;
+    --badge-pm-border: rgba(46, 160, 67, .4);
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --border: #30363d;
+      --bg: #0d1117;
+      --bg-subtle: #161b22;
+      --accent: #1f6feb;
+      --accent-fg: #ffffff;
+      --danger: #f85149;
+      --danger-bg: rgba(248, 81, 73, .1);
+      --danger-border: rgba(248, 81, 73, .4);
+      --badge-knowledge-bg: rgba(56, 139, 253, .15);
+      --badge-knowledge-fg: #58a6ff;
+      --badge-knowledge-border: rgba(56, 139, 253, .4);
+      --badge-question-bg: rgba(187, 128, 9, .15);
+      --badge-question-fg: #d29922;
+      --badge-question-border: rgba(187, 128, 9, .4);
+      --badge-pm-bg: rgba(46, 160, 67, .15);
+      --badge-pm-fg: #3fb950;
+      --badge-pm-border: rgba(46, 160, 67, .4);
+      color-scheme: dark;
+    }
   }
   * { box-sizing: border-box; }
   body {
@@ -103,9 +170,9 @@ const EXPERTS_PAGE = `<!doctype html>
     background: var(--bg-subtle);
     color: var(--muted);
   }
-  .badge.knowledge { background: #ddf4ff; color: #0a5cad; border-color: #b6e3ff; }
-  .badge.question { background: #fff8c5; color: #7d4e00; border-color: #f0e08a; }
-  .badge.pm { background: #dafbe1; color: #1a7f37; border-color: #aceebb; }
+  .badge.knowledge { background: var(--badge-knowledge-bg); color: var(--badge-knowledge-fg); border-color: var(--badge-knowledge-border); }
+  .badge.question { background: var(--badge-question-bg); color: var(--badge-question-fg); border-color: var(--badge-question-border); }
+  .badge.pm { background: var(--badge-pm-bg); color: var(--badge-pm-fg); border-color: var(--badge-pm-border); }
   .expert-meta {
     display: flex;
     flex-wrap: wrap;
@@ -150,13 +217,13 @@ const EXPERTS_PAGE = `<!doctype html>
     color: var(--fg);
     cursor: pointer;
   }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   button:disabled { opacity: .55; cursor: default; }
   .empty { color: var(--muted); font-style: italic; padding: .5rem 0; }
   .error {
     color: var(--danger);
-    background: #ffebe9;
-    border: 1px solid #ffcecb;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
     border-radius: 6px;
     padding: .5rem .6rem;
     margin: .5rem 0;

@@ -6,7 +6,7 @@
 
 const DESCRIPTION =
   "Experts feature for Peckboard (knowledge / question / PM experts, MCP tools, and UI), served as a WASM plugin.";
-const VERSION = "0.2.2";
+const VERSION = "0.2.3";
 const REPOSITORY = "https://github.com/PeckBoard/experts";
 
 // Inline SVG (lucide "graduation-cap") for the sidebar entry; rendered sandboxed.
