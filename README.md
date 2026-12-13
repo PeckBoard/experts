@@ -1,54 +1,61 @@
 # PeckBoard Experts Plugin
 
 The **experts** feature of Peckboard — knowledge / question / PM experts, their
-MCP tools, data, and authenticated UI endpoints — packaged as an
-[Extism](https://extism.org) WASM plugin written in **TypeScript** (compiled
-with the [js-pdk](https://github.com/extism/js-pdk)). Core carries no experts
-logic; it loads and dispatches to this plugin.
+MCP tools, data, and authenticated UI endpoints — packaged as a WebAssembly
+component plugin written in **TypeScript** on the Peckboard component SDK
+(`peckboard-plugin-sdk`). Core carries no experts logic; it loads and
+dispatches to this plugin.
 
-## What this plugin provides
+## What This Plugin Provides
 
-- **MCP tools** (via the `mcp_tools` manifest field + the `mcp.tool.invoke`
-  hook): `spin_up_experts`, `list_experts`, `ask_expert`, `pm_record_decision`,
-  `pm_check_decisions`, `pm_escalate_to_user`.
-- **Authenticated app-UI endpoints** (`http.request.authed` hook + `ui_routes`,
-  served under `/api/plugin-ui/*`): the experts list and the PM
-  decisions / answer / edit endpoints, run under the user's authority.
-- **Hooks it handles:** `mcp.tool.invoke`, `http.request.before` (the served
-  Experts page), `http.request.authed`, and `session.user.answer` (feeds the
-  question expert when a user answers a worker's question).
+- **MCP tools** (`mcp_tools` in `manifest.json` + the `mcp.tool.invoke` hook):
+  `spin_up_experts`, `list_experts`, `ask_expert`, `read_expert_brief`,
+  `record_expert_brief`, `pm_record_decision`, `pm_check_decisions`,
+  `pm_escalate_to_user`.
+- **The Experts page** (sidebar item, `http.request.before`,
+  `GET /plugin-api/v1/experts`) and its **authenticated endpoints**
+  (`http.request.authed`, run under the user's authority), all under
+  `/api/plugin-ui/experts/`: `GET list`, `GET pm/decisions`,
+  `POST pm/answer`, `PUT pm/decisions/:id`.
+- **`session.user.answer`**: feeds the project's question expert when a user
+  answers a worker's question.
 
 "Expert-ness" is the plugin's own per-session metadata (kind / area / scope /
-summary), never a core column. PM decisions and the one-shot supersession grants
-live in the plugin's document store (`pm_decisions` / `pm_grants` collections).
+summary), never a core column. PM decisions, the one-shot supersession grants
+and the knowledge briefs live in the plugin's document store (`pm_decisions`,
+`pm_grants`, `expert_briefs`).
+
+## Capabilities
+
+`store`, `sessions-read` (list its experts), `sessions-write` (create, tag,
+prime and resume experts), `files-read` (the file listing `spin_up_experts`
+partitions), `questions` (the `session.user.answer` payload), `user-authority`
+(the page's endpoints). See `manifest.json`.
 
 ## Layout
 
 ```
 DESIGN.md         Migration design & open questions
-src/index.ts      Wasm entry points (manifest/init/shutdown/handle)
+manifest.json     The plugin manifest (tools, hooks, capabilities, routes, UI)
+src/index.ts      Component entry (`handle`)
 src/lib.ts        Hook dispatch
-src/host.ts       Host-function wrappers (peckboard_* via Extism memory marshaling)
-src/manifest.ts   The plugin manifest (tools, hooks, permissions, ui_routes)
+src/host.ts       Host-function wrappers (peckboard_* through the SDK's hostCall)
 src/experts.ts    Knowledge experts: spin-up, partitioning, list, resolve
 src/ask.ts        ask_expert (consult / reply)
+src/brief.ts      record_expert_brief / read_expert_brief
 src/pm.ts         PM expert: tools, decision store, authorization grants
-src/http.ts       Served Experts page + authenticated /api/plugin-ui endpoints
+src/http.ts       Served Experts page + authenticated /api/plugin-ui/experts endpoints
 src/verdict.ts    allow / cancel / skip / response helpers
-src/index.d.ts    Wasm interface for extism-js (exports + host imports)
-test/             vitest unit tests for the pure logic
+test/             vitest: pure logic, the manifest, and `handle` over fake host functions
 ```
 
 ## Build
 
-Requires Node + the [`extism-js`](https://github.com/extism/js-pdk) compiler on
-`PATH`.
-
 ```bash
-./build.sh        # esbuild bundles src/ → dist/index.js, then extism-js → dist/plugin.wasm
-npm test          # vitest unit tests
+npm ci
+npm test            # vitest
+npm run build       # peck-plugin-build -> dist/experts.wasm
 ```
 
-The compiled `dist/plugin.wasm` is loaded by the Peckboard core host; the
-end-to-end test lives in the core repo at `tests/experts_plugin.rs` and drives
-the real wasm through every tool and endpoint.
+`peck-plugin-build` needs the `peck-plugin` tool (on `PATH`, or `PECK_PLUGIN`).
+CI builds and releases through `.github/workflows/release.yml`.

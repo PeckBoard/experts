@@ -1,6 +1,5 @@
-// Entry + hook dispatch. Mirrors `lib.rs`: parses the `{ hook, payload }`
-// envelope and routes each hook to its handler. The wasm export functions
-// themselves live in `index.ts`.
+// Hook dispatch: routes each hook to its handler and returns the verdict as a
+// JSON string. The component export (`handle`) lives in `index.ts`.
 
 import { allow, cancel, skip } from "./verdict";
 import { spinUpExperts, listExperts, loadExperts } from "./experts";

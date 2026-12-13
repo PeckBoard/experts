@@ -130,6 +130,12 @@ export function spinUpExperts(args: any): any {
   const scopesArg: any[] | undefined = Array.isArray(a.scopes)
     ? a.scopes
     : undefined;
+  // Optional model id for every session this call creates (core validates
+  // it); omitted = the instance default, as in 0.x.
+  const model: string | undefined =
+    typeof a.model === "string" && a.model.trim() !== ""
+      ? a.model.trim()
+      : undefined;
 
   const listing = listProjectFiles({});
   const files: ProjectFile[] = Array.isArray(listing?.files)
@@ -168,6 +174,7 @@ export function spinUpExperts(args: any): any {
       name: `expert: ${part.area}`,
       is_expert: true,
       expert_kind: "knowledge",
+      ...(model !== undefined ? { model } : {}),
     });
     const sessionId = createdSession?.session?.id;
     if (typeof sessionId !== "string") {
@@ -213,6 +220,7 @@ export function spinUpExperts(args: any): any {
     "User Q&A",
     "Durable store of answers to questions this project's sessions have asked the user. Consult before asking the user something that may already be settled.",
     QUESTION_EXPERT_PRIMING,
+    model,
   );
   const pmExpert = ensurePermanentExpert(
     "pm",
@@ -220,6 +228,7 @@ export function spinUpExperts(args: any): any {
     "Project Direction",
     "Durable store of project-direction and business-logic decisions. Consult before making a call that affects product direction; record decisions here.",
     null,
+    model,
   );
 
   return {
@@ -231,20 +240,27 @@ export function spinUpExperts(args: any): any {
 }
 
 /// Ensure a permanent expert of `kind` exists in the caller's scope, returning
-/// its session id. Idempotent — reuses an existing one the plugin manages.
+/// its session id. Idempotent — reuses an existing one the plugin manages
+/// (whatever its model); `model` applies only to a newly created one.
 export function ensurePermanentExpert(
   kind: string,
   name: string,
   area: string,
   summary: string,
   prime: string | null,
+  model?: string,
 ): any {
   const existing = loadExperts(false).find((e) => e.meta.kind === kind);
   if (existing) {
     // Already exists — do NOT re-prime (priming is a one-time role setup).
     return existing.session?.id ?? null;
   }
-  const created = createSession({ name, is_expert: true, expert_kind: kind });
+  const created = createSession({
+    name,
+    is_expert: true,
+    expert_kind: kind,
+    ...(model !== undefined ? { model } : {}),
+  });
   const sessionId = created?.session?.id;
   if (typeof sessionId !== "string") {
     throw new Error("create_session returned no id");

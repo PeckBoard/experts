@@ -17,6 +17,8 @@ import {
 import { resumeSession, nowMs, genId } from "./host";
 import { errMsg } from "./lib";
 
+/// Prefix of the authenticated endpoints the page calls (see `serveAuthed`).
+const API = "/api/plugin-ui/experts";
 // ── HTTP: the served Experts page ─────────────────────────────────────
 
 /// Serve the Experts page (self-contained placeholder so the sidebar resolves).
@@ -251,6 +253,8 @@ const EXPERTS_PAGE = `<!doctype html>
 <script>
 (function () {
   "use strict";
+  // Authenticated endpoints, reached through the parent's fetch bridge.
+  var API = "/api/plugin-ui/experts";
 
   // ── Parent-proxied fetch bridge (the iframe is sandboxed w/o
   // allow-same-origin, so it cannot fetch the authed API directly). ──
@@ -405,7 +409,7 @@ const EXPERTS_PAGE = `<!doctype html>
       if (!ans) return;
       btn.disabled = true; ta.disabled = true; btn.textContent = "Answering…";
       clear(errBox);
-      apiFetch("/api/plugin-ui/pm/answer", {
+      apiFetch(API + "/pm/answer", {
         method: "POST",
         body: JSON.stringify({ project_id: pid, question_id: q.id, answer: ans }),
       }).then(function (res) {
@@ -463,7 +467,7 @@ const EXPERTS_PAGE = `<!doctype html>
         if (!answer) return;
         save.disabled = true; cancel.disabled = true; save.textContent = "Saving…";
         clear(errBox);
-        apiFetch("/api/plugin-ui/pm/decisions/" + encodeURIComponent(d.id), {
+        apiFetch(API + "/pm/decisions/" + encodeURIComponent(d.id), {
           method: "PUT",
           body: JSON.stringify({ title: titleIn.value.trim(), decision: answer }),
         }).then(function (res) {
@@ -543,7 +547,7 @@ const EXPERTS_PAGE = `<!doctype html>
 
   // ── loaders ──
   function loadPm(pid) {
-    return apiFetch("/api/plugin-ui/pm/decisions?project_id=" + encodeURIComponent(pid)).then(function (res) {
+    return apiFetch(API + "/pm/decisions?project_id=" + encodeURIComponent(pid)).then(function (res) {
       if (res.status < 200 || res.status >= 300) {
         pmState[pid] = { decisions: [], pending: [], error: res.body || ("HTTP " + res.status) };
         return;
@@ -559,7 +563,7 @@ const EXPERTS_PAGE = `<!doctype html>
   }
 
   function init() {
-    apiFetch("/api/plugin-ui/experts").then(function (res) {
+    apiFetch(API + "/list").then(function (res) {
       if (res.status < 200 || res.status >= 300) {
         showError(res.body || ("HTTP " + res.status));
         return;
@@ -586,7 +590,11 @@ const EXPERTS_PAGE = `<!doctype html>
 </body>
 </html>`;
 
-// ── Authenticated app-UI endpoints (/api/plugin-ui/*) ─────────────────
+// ── Authenticated app-UI endpoints (/api/plugin-ui/experts/*) ─────────
+//
+// Core's page fetch bridge forwards only `/api/plugin-ui/<plugin id>/…`, so
+// every endpoint the page calls lives under API (0.x served
+// `/api/plugin-ui/experts` and `/api/plugin-ui/pm/*`).
 
 export function serveAuthed(payload: any): string {
   const method = (
@@ -600,15 +608,15 @@ export function serveAuthed(payload: any): string {
 
   let result: any;
   try {
-    if (method === "GET" && path === "/api/plugin-ui/experts") {
+    if (method === "GET" && path === `${API}/list`) {
       result = listExperts();
-    } else if (method === "GET" && path === "/api/plugin-ui/pm/decisions") {
+    } else if (method === "GET" && path === `${API}/pm/decisions`) {
       result = pmDecisionsView(query);
-    } else if (method === "POST" && path === "/api/plugin-ui/pm/answer") {
+    } else if (method === "POST" && path === `${API}/pm/answer`) {
       result = pmAnswer(body);
     } else if (
       method === "PUT" &&
-      path.startsWith("/api/plugin-ui/pm/decisions/")
+      path.startsWith(`${API}/pm/decisions/`)
     ) {
       const id =
         params && typeof params.id === "string" ? params.id : "";
@@ -703,7 +711,9 @@ function pmEdit(id: string, body: string): any {
   } catch (e) {
     throw new Error(`invalid request body: ${errMsg(e)}`);
   }
-  const answer = trimNonEmpty(b?.answer);
+  // The page sends `{title, decision}`; 0.x read only `{question, answer}`
+  // (so an edit from the page always failed). Accept both.
+  const answer = trimNonEmpty(b?.decision) ?? trimNonEmpty(b?.answer);
   if (answer === undefined) {
     throw new Error("answer is required");
   }
@@ -716,7 +726,7 @@ function pmEdit(id: string, body: string): any {
   }
   const now = nowMs();
   const question: string =
-    typeof b?.question === "string" ? b.question : old.question;
+    trimNonEmpty(b?.title) ?? trimNonEmpty(b?.question) ?? old.question;
   const newDecision: PmDecision = {
     id: genId(),
     project_id: old.project_id,
