@@ -369,6 +369,8 @@ describe("handle", () => {
   it("reports a host function outside the manifest as unavailable", () => {
     restrictHostFunctions(["caller_scope"]);
     const v = tool("spin_up_experts", {});
-    expect(v.payload.error).toMatch(/not available/);
+    // rc.2 SDK: "… not available"; A10 SDK (per-function imports): "… is not
+    // imported by this component".
+    expect(v.payload.error).toMatch(/not available|not imported/);
   });
 });

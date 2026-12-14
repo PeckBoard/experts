@@ -1,7 +1,7 @@
 {
   "id": "experts",
   "name": "Experts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Experts feature for Peckboard (knowledge / question / PM experts, MCP tools, and UI), served as a WebAssembly component plugin.",
   "concurrency": 1,
   "capabilities": [
@@ -12,6 +12,7 @@
     "questions",
     "user-authority"
   ],
+  "hooks_only": ["questions"],
   "hooks": [
     "mcp.tool.invoke",
     "http.request.before",

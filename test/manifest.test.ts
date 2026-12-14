@@ -34,13 +34,16 @@ describe("manifest", () => {
         "sessions-read", // list_sessions (the plugin's experts)
         "sessions-write", // create, tag, prime, resume experts
         "files-read", // list_project_files for spin_up_experts
-        "questions", // session.user.answer payload
+        "questions", // session.user.answer payload (hooks_only)
         "user-authority", // the authenticated page routes
       ].sort(),
     );
     expect(manifest.network).toBeUndefined();
     expect(manifest.settings).toBeUndefined();
     expect(manifest.secrets).toBeUndefined();
+  });
+  it("marks questions hooks_only: it calls none of its functions", () => {
+    expect(manifest.hooks_only).toEqual(["questions"]);
   });
 
   it("keeps every authed route under the plugin's own prefix", () => {
@@ -77,6 +80,6 @@ describe("manifest", () => {
 
   it("matches package.json's version", () => {
     expect(manifest.version).toBe(pkg.version);
-    expect(manifest.version).toBe("1.0.0");
+    expect(manifest.version).toBe("1.0.1");
   });
 });
